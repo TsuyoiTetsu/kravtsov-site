@@ -133,10 +133,35 @@ def songs():
 @app.route("/games")
 def games():
     return render_template("games.html", games=GAMES, active="games")
-
+    
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok"}), 200
+    from flask import url_for
+
+    pages = {
+        "home": url_for("about"),
+        "songs": url_for("songs"),
+        "games": url_for("games")
+    }
+
+    results = {}
+
+    for name, endpoint in pages.items():
+        try:
+            with app.test_client() as client:
+                response = client.get(endpoint)
+
+            results[name] = response.status_code == 200
+
+        except Exception:
+            results[name] = False
+
+    all_healthy = all(results.values())
+
+    return jsonify({
+        "status": "ok" if all_healthy else "error",
+        "pages": results
+    }), 200 if all_healthy else 503
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", debug=True, port=8016)
